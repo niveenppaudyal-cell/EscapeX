@@ -1,0 +1,12 @@
+{
+  "nodes": ["KU Gate", "Block 9 Entry", "Block 9", "Block 8", "KU Ring Road Block 8 Exit",
+  "KU Ring Road Library Exit"],
+  "edges": [
+    ["KU Gate", "Block 9 Entry", 34],
+    ["Block 9 Entry", "Block 9", 61],
+    ["Block 9", "Block 8", 30],
+    ["Block 8", "KU Ring Road Block 8 Exit", 30],
+    ["KU Ring Road Block 8 Exit", "KU Ring Road Library Exit", 30]
+
+  ]
+}
