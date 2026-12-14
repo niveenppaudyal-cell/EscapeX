@@ -1,12 +1,22 @@
 {
-  "nodes": ["KU Gate", "Block 9 Entry", "Block 9", "Block 8", "KU Ring Road Block 8 Exit",
-  "KU Ring Road Library Exit"],
+  "nodes": {
+    "KU Gate":                    {"lat": 27.620619, "lng":  85.538336},
+    "Block 9 Entry":              {"lat": 27.620270, "lng": 85.538082},
+    "Block 9":                    {"lat": 27.619978, "lng": 85.539010},
+    "Block 8":                    {"lat": 27.619682592333984,"lng": 85.5393811132857},
+    "KU Ring Road Block 8 Exit":  {"lat": 27.62030, "lng": 85.53960},
+    "KU Ring Road Library Exit":  {"lat": 27.62060, "lng": 85.53990},
+    "KU Ring Road Block 10 Exit": {"lat":27.619962228919466, "lng":85.53833030401904}
+
+  },
   "edges": [
-    ["KU Gate", "Block 9 Entry", 34],
-    ["Block 9 Entry", "Block 9", 61],
-    ["Block 9", "Block 8", 30],
-    ["Block 8", "KU Ring Road Block 8 Exit", 30],
-    ["KU Ring Road Block 8 Exit", "KU Ring Road Library Exit", 30]
+    {"a": "KU Gate", "b": "Block 9 Entry", "length": 34},
+    {"a": "Block 9 Entry", "b": "Block 9", "length": 61},
+    {"a": "Block 9", "b": "Block 8", "length": 30},
+    {"a": "Block 8", "b": "KU Ring Road Block 8 Exit", "length": 30},
+    {"a": "KU Ring Road Block 8 Exit", "b": "KU Ring Road Library Exit", "length": 30},
+    {"a": "KU Ring Road Block 10 Exit", "b":"Block 9", "length":40, "geometry":[[27.61996744219653, 85.53844307336325],[27.620021514030945, 85.53857883176042],[27.620058739582053, 85.53877346345568]]}
 
   ]
+  
 }
