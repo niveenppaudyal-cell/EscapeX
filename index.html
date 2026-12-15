@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Escape X</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: system-ui, sans-serif;
+        }
+
+        #map {
+            height: 100%;
+        }
+
+        #panel {
+            position: absolute;
+            z-index: 1000;
+            top: 10px;
+            right: 10px;
+            background: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 1px 6px #0004;
+            width: 230px;
+        }
+
+        #panel button,
+        #panel select {
+            width: 100%;
+            margin: 3px 0;
+            padding: 6px;
+        }
+
+        #msg {
+            font-size: 13px;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="map"></div>
+    <div id="panel">
+        <b>Escape X</b>
+        <button id="gps">📍 Use my location</button>
+        <select id="dest"></select>
+        <button id="go">Find route</button>
+        <button id="safe">🚨 Nearest safe point</button>
+        <div id="msg">Click a road to block / unblock it.</div>
+    </div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map');
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '©️ OpenStreetMap' }).addTo(map);
+
+        let roads = [], routeLayer = null, me = null, myPos = null, startName = null;
+        const msg = t => document.getElementById('msg').textContent = t;
+
+        async function loadGraph() {
+            const g = await (await fetch('/api/graph')).json();
+            roads.forEach(r => r.remove()); roads = [];
+            const pts = [];
+            g.edges.forEach(e => {
+                const line = L.polyline(e.geometry, e.blocked
+                    ? { color: 'red', weight: 6, dashArray: '8 8' } : { color: '#555', weight: 5 }).addTo(map);
+                line.bindTooltip(⁠ ${ e.a } – ${ e.b }(${ e.length } m) ⁠);
+                line.on('click', async () => {
+                    await fetch('/api/block', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ a: e.a, b: e.b })
+                    });
+                    await loadGraph();
+                });
+                roads.push(line); e.geometry.forEach(p => pts.push(p));
+            });
+            g.nodes.forEach(n => {
+                roads.push(L.circleMarker([n.lat, n.lng], {
+                    radius: 6, color: n.safe ? 'green' : '#06c',
+                    fillOpacity: 1
+                }).bindTooltip(n.name + (n.safe ? ' (safe)' : '')).addTo(map));
+            });
+            const dest = document.getElementById('dest');
+            if (!dest.options.length)
+                g.nodes.forEach(n => dest.add(new Option(n.name, n.name)));
+            if (!map._loaded) map.fitBounds(pts);
+        }
+
+        async function route(to) {
+            const q = new URLSearchParams({ to });
+            if (myPos) { q.set('lat', myPos.lat); q.set('lng', myPos.lng); }
+            else q.set('from', startName || document.getElementById('dest').options[0].value);
+            const res = await fetch('/api/route?' + q);
+            const j = await res.json();
+            if (routeLayer) routeLayer.remove();
+            if (!res.ok) return msg(j.error);
+            routeLayer = L.polyline(j.geometry, { color: '#0a7', weight: 8, opacity: .85 }).addTo(map);
+            map.fitBounds(routeLayer.getBounds(), { padding: [40, 40] });
+            msg(⁠ ${ j.start } → ${ j.path.at(-1) }: ${ Math.round(j.cost) } m ⁠ +
+                (j.snapped_m > 200 ? ` ⚠ you are ${j.snapped_m} m from the nearest campus point` : ''));
+        }
+
+        document.getElementById('gps').onclick = () => {
+            if (!navigator.geolocation) return msg('Geolocation not supported.');
+            navigator.geolocation.watchPosition(p => {
+                myPos = { lat: p.coords.latitude, lng: p.coords.longitude };
+                if (me) me.setLatLng(myPos); else me = L.circleMarker(myPos, { radius: 8, color: '#f60' }).addTo(map);
+                msg(⁠ Location: ${ myPos.lat.toFixed(5) }, ${ myPos.lng.toFixed(5) }(±${ Math.round(p.coords.accuracy) } m) ⁠);
+            }, e => msg('GPS error: ' + e.message), { enableHighAccuracy: true });
+        };
+        document.getElementById('go').onclick = () => route(document.getElementById('dest').value);
+        document.getElementById('safe').onclick = () => route('SAFE');
+        loadGraph();
+    </script>
+</body>
+
+</html>
